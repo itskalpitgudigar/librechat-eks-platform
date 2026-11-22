@@ -1,0 +1,45 @@
+variable "project" {
+  description = "Short project name, used in resource names and tags."
+  type        = string
+  default     = "librechat-eks"
+}
+
+variable "region" {
+  description = "Primary AWS region."
+  type        = string
+  default     = "ap-south-1"
+}
+
+variable "alert_email" {
+  description = "Email address that receives budget and cost anomaly alerts."
+  type        = string
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly AWS cost budget in USD. Alerts fire at 50%, 80% and 100% actual, and 100% forecast."
+  type        = number
+  default     = 40
+}
+
+variable "anomaly_threshold_usd" {
+  description = "Cost anomaly alert fires when an anomaly's total impact exceeds this many USD."
+  type        = number
+  default     = 5
+}
+
+variable "github_owner" {
+  description = "GitHub user or organization that owns the repository."
+  type        = string
+}
+
+variable "github_repo" {
+  description = "Repository name (without the owner)."
+  type        = string
+  default     = "librechat-eks-platform"
+}
+
+variable "github_apply_environment" {
+  description = "GitHub environment whose jobs may assume the apply role. Protect it with a required reviewer."
+  type        = string
+  default     = "production"
+}
