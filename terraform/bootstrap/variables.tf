@@ -44,6 +44,18 @@ variable "github_repo" {
   default     = "librechat-eks-platform"
 }
 
+variable "github_owner_id" {
+  description = "Numeric ID of the GitHub owner (https://api.github.com/users/<owner>, field \"id\"). Used in the immutable-ID form of the OIDC subject."
+  type        = string
+  default     = "359935187"
+}
+
+variable "github_repo_id" {
+  description = "Numeric ID of the repository (https://api.github.com/repos/<owner>/<repo>, field \"id\"). Used in the immutable-ID form of the OIDC subject."
+  type        = string
+  default     = "1467812801"
+}
+
 variable "github_apply_environment" {
   description = "GitHub environment whose jobs may assume the apply role. Protect it with a required reviewer."
   type        = string

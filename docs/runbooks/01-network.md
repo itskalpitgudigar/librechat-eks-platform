@@ -120,7 +120,7 @@ You never run `terraform apply` on your laptop for this. GitHub Actions does it.
 | Error in the job log | What it means | Fix |
 |---|---|---|
 | `Credentials could not be loaded` or `Input required and not supplied: role-to-assume` | The `AWS_PLAN_ROLE_ARN` variable is missing. | GitHub repo → **Settings** → **Secrets and variables** → **Actions** → **Variables** tab → **New repository variable**: name `AWS_PLAN_ROLE_ARN`, value `arn:aws:iam::739275448192:role/librechat-eks-github-plan`. Then re-run the job. |
-| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | The role's trust rules don't match the repo or branch. | Check the repo name in `terraform/bootstrap` matches GitHub exactly. |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | The role's trust rules don't match the identity GitHub sent. | The **show OIDC subject** step in the same job prints what GitHub sent (the `sub` line). Compare it with the trust policy in `terraform/bootstrap/github_oidc.tf`, and re-apply the bootstrap stack from your laptop after any change there. |
 | Apply never waits for approval | The `production` environment has no required reviewer. | **Settings** → **Environments** → `production` → tick **Required reviewers**, add yourself, **Save protection rules**. |
 | Apply fails with `role-to-assume` missing | `AWS_APPLY_ROLE_ARN` is missing on the environment. | **Settings** → **Environments** → `production` → **Environment variables** → **Add variable**: `AWS_APPLY_ROLE_ARN` = `arn:aws:iam::739275448192:role/librechat-eks-github-apply`. |
 
