@@ -13,6 +13,17 @@ resource "aws_iam_openid_connect_provider" "github" {
 
 locals {
   repo_full = "${var.github_owner}/${var.github_repo}"
+
+  # GitHub sends the repository in the token's "sub" claim in one of two forms:
+  #   classic:       repo:<owner>/<repo>:<context>
+  #   immutable IDs: repo:<owner>@<owner_id>/<repo>@<repo_id>:<context>
+  # Newer repositories get the second form. It pins the numeric IDs, so a repo
+  # deleted and recreated under the same name cannot assume these roles. Both
+  # forms are trusted here.
+  repo_subjects = [
+    "repo:${local.repo_full}",
+    "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repo}@${var.github_repo_id}",
+  ]
 }
 
 # ---------- plan role ----------
@@ -32,10 +43,9 @@ data "aws_iam_policy_document" "plan_trust" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values = [
-        "repo:${local.repo_full}:pull_request",
-        "repo:${local.repo_full}:ref:refs/heads/main",
-      ]
+      values = flatten([
+        for r in local.repo_subjects : ["${r}:pull_request", "${r}:ref:refs/heads/main"]
+      ])
     }
   }
 }
@@ -88,7 +98,7 @@ data "aws_iam_policy_document" "apply_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${local.repo_full}:environment:${var.github_apply_environment}"]
+      values   = [for r in local.repo_subjects : "${r}:environment:${var.github_apply_environment}"]
     }
   }
 }
