@@ -28,3 +28,6 @@ kubeconfig*
 .idea/
 .vscode/
 .DS_Store
+
+# Environment settings are not secret and CI needs them, so they are committed.
+!terraform/envs/*/terraform.tfvars

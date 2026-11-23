@@ -11,6 +11,12 @@ on:
 permissions:
   contents: read
 
+# One run at a time per branch, so two applies can never touch the same state.
+# A newer push to a PR cancels its older run; runs on main always finish.
+concurrency:
+  group: terraform-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   TF_VERSION: "1.13.4"
   AWS_REGION: ap-south-1
@@ -61,7 +67,8 @@ jobs:
           quiet: true
           soft_fail: true # report only for now; made blocking once findings are triaged
 
-  # Plans each environment stack. The bootstrap stack is applied by hand (it
+  # Plans each environment stack (envs/dev now, envs/prod later; a stack with
+  # no .tf files is skipped). The bootstrap stack is applied by hand (it
   # creates the roles CI uses), so it is not planned here.
   plan:
     needs: [static-checks, secrets-scan]
@@ -102,14 +109,23 @@ jobs:
           STACK: ${{ matrix.stack }}
         with:
           script: |
+            // One comment per stack, updated on every push instead of piling up.
             const fs = require('fs');
-            let plan = fs.readFileSync(`${process.env.STACK}/plan.txt`, 'utf8');
+            const stack = process.env.STACK;
+            const marker = `<!-- terraform-plan:${stack} -->`;
+            let plan = fs.readFileSync(`${stack}/plan.txt`, 'utf8');
             if (plan.length > 60000) plan = plan.slice(-60000);
-            await github.rest.issues.createComment({
-              ...context.repo,
-              issue_number: context.issue.number,
-              body: `#### terraform plan: \`${process.env.STACK}\`\n<details><summary>Show plan</summary>\n\n\`\`\`\n${plan}\n\`\`\`\n</details>`
+            const summary = (plan.match(/^(Plan:.*|No changes\..*)$/m) || ['see details'])[0];
+            const body = `${marker}\n#### terraform plan: \`${stack}\`\n**${summary}**\n<details><summary>Show plan</summary>\n\n\`\`\`\n${plan}\n\`\`\`\n</details>`;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: context.issue.number,
             });
+            const existing = comments.find(c => c.body && c.body.startsWith(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
 
   # Applies on main only, inside the protected "production" environment, so a
   # reviewer must approve each run before it can assume the apply role.
