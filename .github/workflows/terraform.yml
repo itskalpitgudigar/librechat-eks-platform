@@ -87,6 +87,16 @@ jobs:
         id: check
         run: |
           if ls "${{ matrix.stack }}"/*.tf >/dev/null 2>&1; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "run=false" >> "$GITHUB_OUTPUT"; fi
+      # Prints only the identity claims of GitHub's OIDC token (never the token
+      # itself), so a "Not authorized to perform sts:AssumeRoleWithWebIdentity"
+      # error can be matched against the role's trust policy.
+      - if: steps.check.outputs.run == 'true'
+        name: show OIDC subject
+        run: |
+          token=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+          payload=$(echo "$token" | cut -d. -f2 | tr '_-' '/+')
+          while [ $(( ${#payload} % 4 )) -ne 0 ]; do payload="$payload="; done
+          echo "$payload" | base64 -d | jq '{sub, aud, repository, repository_owner, ref, event_name, job_workflow_ref}'
       - if: steps.check.outputs.run == 'true'
         uses: aws-actions/configure-aws-credentials@v5
         with:
