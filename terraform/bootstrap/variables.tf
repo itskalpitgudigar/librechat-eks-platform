@@ -27,6 +27,12 @@ variable "anomaly_threshold_usd" {
   default     = 5
 }
 
+variable "existing_anomaly_monitor_arn" {
+  description = "ARN of an existing per-service Cost Anomaly monitor to reuse (AWS allows one per account). Leave empty to create one."
+  type        = string
+  default     = ""
+}
+
 variable "github_owner" {
   description = "GitHub user or organization that owns the repository."
   type        = string

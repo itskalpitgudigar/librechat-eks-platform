@@ -30,19 +30,25 @@ resource "aws_budgets_budget" "monthly" {
 # Cost Anomaly Detection: flags unusual spend per AWS service (for example a
 # forgotten NAT gateway or a runaway node group). Free to use.
 #
-# Note: new accounts may already have a default per-service monitor created by
-# AWS. If apply fails with a limit error, import that monitor instead:
-#   terraform import aws_ce_anomaly_monitor.services <monitor-arn>
+# An account allows only one per-service (DIMENSIONAL/SERVICE) monitor, and AWS
+# often creates a default one. If yours already has it, set
+# existing_anomaly_monitor_arn and this stack reuses it instead of creating one.
 resource "aws_ce_anomaly_monitor" "services" {
+  count = var.existing_anomaly_monitor_arn == "" ? 1 : 0
+
   name              = "${var.project}-services"
   monitor_type      = "DIMENSIONAL"
   monitor_dimension = "SERVICE"
 }
 
+locals {
+  anomaly_monitor_arn = var.existing_anomaly_monitor_arn != "" ? var.existing_anomaly_monitor_arn : aws_ce_anomaly_monitor.services[0].arn
+}
+
 resource "aws_ce_anomaly_subscription" "email" {
   name             = "${var.project}-anomalies"
   frequency        = "DAILY"
-  monitor_arn_list = [aws_ce_anomaly_monitor.services.arn]
+  monitor_arn_list = [local.anomaly_monitor_arn]
 
   subscriber {
     type    = "EMAIL"

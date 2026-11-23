@@ -2,3 +2,8 @@
 alert_email        = "you@example.com"
 github_owner       = "itskalpitgudigar"
 monthly_budget_usd = 40
+
+# Only if AWS already created a default per-service anomaly monitor (apply fails
+# with "Limit exceeded on dimensional spend monitor creation"). Find it with:
+#   aws ce get-anomaly-monitors --query "AnomalyMonitors[].[MonitorName,MonitorArn,MonitorDimension]" --output table
+# existing_anomaly_monitor_arn = "arn:aws:ce::123456789012:anomalymonitor/..."

@@ -85,24 +85,33 @@ terraform apply tfplan
 terraform output
 ```
 
-If the apply fails on `aws_ce_anomaly_monitor` with a limit error, AWS already
-created a default per-service monitor. Find its ARN under **Billing, Cost
-Anomaly Detection, Cost monitors** and run
-`terraform import aws_ce_anomaly_monitor.services <arn>`, then apply again.
+If the apply fails on `aws_ce_anomaly_monitor` with "Limit exceeded on
+dimensional spend monitor creation", AWS already created a default per-service
+monitor (only one is allowed). Find its ARN:
+
+```bash
+aws ce get-anomaly-monitors --query "AnomalyMonitors[].[MonitorName,MonitorArn,MonitorDimension]" --output table
+```
+
+Add `existing_anomaly_monitor_arn = "<that ARN>"` to `terraform.tfvars`, then
+run `terraform plan -out=tfplan` and `terraform apply tfplan` again. Only the
+anomaly subscription is created on the second run.
 
 ## 6. Move the bootstrap state into S3 (your computer, 2 min)
 
-1. In `terraform/bootstrap/versions.tf`, uncomment the `backend "s3"` block and
-   set `bucket` to the `state_bucket` output.
+1. `terraform/bootstrap/versions.tf` already has the `backend "s3"` block for
+   this account's bucket (`librechat-eks-tfstate-739275448192`). On a different
+   account, change `bucket` to your `state_bucket` output. (For the very first
+   apply on a fresh account, comment the block out.)
 2. Run:
 
 ```bash
 terraform init -migrate-state   # answer "yes"
-rm -f terraform.tfstate terraform.tfstate.backup
+terraform state list            # should list the bootstrap resources
 ```
 
-3. Commit the `versions.tf` change. Never commit `terraform.tfvars` (it is
-   git-ignored).
+3. Delete the local `terraform.tfstate` and `terraform.tfstate.backup` files.
+   Never commit `terraform.tfvars` (it is git-ignored).
 
 ## 7. Give GitHub Actions the role ARNs (GitHub, 2 min)
 

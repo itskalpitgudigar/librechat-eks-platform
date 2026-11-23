@@ -9,17 +9,16 @@ terraform {
     }
   }
 
-  # First apply runs with local state. After the state bucket exists, uncomment
-  # this block, fill in the bucket name from `terraform output state_bucket`,
-  # and run `terraform init -migrate-state`. See docs/runbooks/00-account-setup.md.
-  #
-  # backend "s3" {
-  #   bucket       = "REPLACE_WITH_STATE_BUCKET"
-  #   key          = "bootstrap/terraform.tfstate"
-  #   region       = "ap-south-1"
-  #   encrypt      = true
-  #   use_lockfile = true
-  # }
+  # The first apply on a fresh account runs with local state (comment this
+  # block out). Once the state bucket exists, run `terraform init -migrate-state`.
+  # See docs/runbooks/00-account-setup.md.
+  backend "s3" {
+    bucket       = "librechat-eks-tfstate-739275448192"
+    key          = "bootstrap/terraform.tfstate"
+    region       = "ap-south-1"
+    encrypt      = true
+    use_lockfile = true
+  }
 }
 
 provider "aws" {
