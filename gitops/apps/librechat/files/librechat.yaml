@@ -13,27 +13,169 @@ registration:
   # No "Sign in with Google/GitHub" buttons.
   socialLogins: []
 
-# What users see (phase 6, InfraHive branding). The logo and icons are in the
-# image (branding/), the app name and footer in values.yaml; these are the
-# remaining look-and-feel settings LibreChat reads from this file.
+# What users see: the InfraHive "Hive" look. The logo, icons, Sora font and a
+# small stylesheet for the login page are in the image (branding/), the app
+# name and footer in values.yaml; everything else is here.
 interface:
   # Heading on the empty "new chat" screen.
   customWelcome: "Welcome to InfraHive"
-  # Our colours. A deployment theme overrides individual colour "tokens" of
-  # LibreChat's built-in light and dark themes; anything not listed keeps
-  # LibreChat's default. Values are "R G B". Here: the confirm/submit buttons
-  # turn from LibreChat's green to the logo's teal (white text stays readable
-  # on both). If LibreChat rejects a theme, it logs a warning and carries on
-  # with its default colours; it never stops the app.
+
+  # A deployment theme: LibreChat's official way to restyle it. It overrides
+  # named "tokens" of the built-in light and dark themes, so every screen
+  # (sidebar, chat box, menus, dialogs, login) changes together. Anything not
+  # listed keeps LibreChat's default. Colours are "R G B" (0-255 each); the
+  # hex is in the comment. If LibreChat ever rejects the theme it logs a
+  # warning and uses its stock colours; it never stops the app.
+  #
+  # Dark palette (from the Hive design):
+  #   page 0A0F11  sidebar 0E1315  cards/inputs 141B1E  selected 1C2629
+  #   borders 212D30 / 2E3D41  text E8EEEE / AAB8BA
+  #   accent teal 2DD4BF  amber F5B841  buttons 0F766E
   theme:
     version: 1
     name: infrahive
     modes:
-      light:
-        colors:
-          rgb-surface-submit: "15 118 110" # #0F766E, teal
-          rgb-surface-submit-hover: "17 94 89" # #115E59, darker teal
       dark:
         colors:
+          # text
+          rgb-text-primary: "232 238 238" # E8EEEE
+          rgb-text-secondary: "200 211 212" # C8D3D4
+          rgb-text-secondary-alt: "170 184 186" # AAB8BA
+          rgb-text-tertiary: "170 184 186"
+          rgb-text-muted: "170 184 186"
+          rgb-field-text: "232 238 238"
+          # accents: teal for links, focus and highlights
+          rgb-link: "45 212 191" # 2DD4BF
+          rgb-link-hover: "94 234 212" # 5EEAD4
+          rgb-accent-primary: "45 212 191"
+          rgb-accent-primary-hover: "94 234 212"
+          rgb-focus-control: "45 212 191"
+          rgb-border-field-focus: "45 212 191"
+          rgb-ring-primary: "46 61 65"
+          # buttons
+          rgb-surface-submit: "15 118 110" # 0F766E
+          rgb-surface-submit-hover: "17 94 89" # 115E59
+          # page and panels
+          rgb-surface-primary: "10 15 17" # 0A0F11, page
+          rgb-page-canvas: "10 15 17"
+          rgb-surface-canvas: "10 15 17" # behind the conversation
+          rgb-surface-primary-alt: "14 19 21" # 0E1315
+          rgb-surface-primary-contrast: "14 19 21"
+          rgb-surface-sidebar: "14 19 21"
+          rgb-surface-dialog: "14 19 21"
+          rgb-surface-secondary: "20 27 30" # 141B1E
+          rgb-surface-secondary-alt: "20 27 30"
+          rgb-surface-chat: "20 27 30"
+          rgb-surface-composer: "20 27 30" # the message box
+          rgb-surface-search: "20 27 30"
+          rgb-surface-card: "20 27 30"
+          rgb-surface-menu: "20 27 30"
+          rgb-surface-popover: "20 27 30"
+          rgb-surface-tooltip: "20 27 30"
+          rgb-field-fill: "20 27 30"
+          rgb-surface-code: "20 27 30"
+          rgb-surface-code-body: "14 19 21"
+          rgb-surface-code-inline: "28 38 41"
+          # hover, selected, pressed
+          rgb-surface-tertiary: "28 38 41" # 1C2629
+          rgb-surface-tertiary-alt: "28 38 41"
+          rgb-surface-active-alt: "28 38 41"
+          rgb-surface-nav-selected: "28 38 41"
+          rgb-surface-tab-selected: "28 38 41"
+          rgb-surface-user-message: "28 38 41"
+          rgb-surface-card-hover: "28 38 41"
+          rgb-surface-composer-hover: "28 38 41"
+          rgb-header-primary: "28 38 41"
+          rgb-header-button-hover: "28 38 41"
+          rgb-surface-hover: "23 32 35" # 172023
+          rgb-surface-pressed: "23 32 35"
+          rgb-surface-nav-hover: "23 32 35"
+          rgb-surface-hover-alt: "36 49 53" # 243135
+          rgb-header-hover: "36 49 53"
+          rgb-surface-active: "46 61 65" # 2E3D41
+          # borders
+          rgb-border-light: "33 45 48" # 212D30
+          rgb-border-menu: "33 45 48"
+          rgb-border-medium: "46 61 65" # 2E3D41
+          rgb-border-medium-alt: "46 61 65"
+          rgb-border-control: "46 61 65"
+          rgb-prose-bullet: "46 61 65"
+          rgb-prose-quote-bar: "46 61 65"
+          rgb-border-heavy: "66 86 91" # 42565B
+          rgb-border-xheavy: "170 184 186"
+          # your avatar: amber with dark initials
+          rgb-avatar-fill: "245 184 65" # F5B841
+          rgb-avatar-text: "10 15 17"
+          rgb-avatar-placeholder: "28 38 41"
+        appearance: &ih-appearance
+          # Sora for dialog titles (the login heading gets it from the
+          # stylesheet); body text stays Inter, LibreChat's default.
+          displayFontFamily: "Sora, Inter, sans-serif"
+          # Login form: taller fields and button, rounder corners.
+          authFieldHeight: "52px"
+          authButtonHeight: "52px"
+          authControlRadius: "14px"
+      light:
+        colors:
+          # text
+          rgb-text-primary: "18 32 34" # 122022
+          rgb-text-secondary: "51 68 71" # 334447
+          rgb-text-secondary-alt: "74 92 95" # 4A5C5F
+          rgb-text-tertiary: "74 92 95"
+          rgb-text-muted: "74 92 95"
+          rgb-field-text: "18 32 34"
+          # accents: dark teal (the bright teal is unreadable on white)
+          rgb-link: "15 118 110" # 0F766E
+          rgb-link-hover: "17 94 89"
+          rgb-accent-primary: "15 118 110"
+          rgb-accent-primary-hover: "17 94 89"
+          rgb-focus-control: "15 118 110"
+          rgb-border-field-focus: "15 118 110"
+          # buttons
           rgb-surface-submit: "15 118 110"
           rgb-surface-submit-hover: "17 94 89"
+          # page and panels
+          rgb-surface-primary: "246 248 246" # F6F8F6
+          rgb-page-canvas: "246 248 246"
+          rgb-surface-canvas: "246 248 246"
+          rgb-surface-primary-alt: "240 244 242" # F0F4F2
+          rgb-surface-primary-contrast: "240 244 242"
+          rgb-surface-sidebar: "240 244 242"
+          rgb-surface-dialog: "255 255 255"
+          rgb-surface-secondary: "255 255 255"
+          rgb-surface-secondary-alt: "255 255 255"
+          rgb-surface-chat: "255 255 255"
+          rgb-surface-composer: "255 255 255"
+          rgb-surface-search: "255 255 255"
+          rgb-surface-card: "255 255 255"
+          rgb-surface-menu: "255 255 255"
+          rgb-surface-popover: "255 255 255"
+          rgb-field-fill: "255 255 255"
+          # hover, selected, pressed
+          rgb-surface-tertiary: "228 235 232" # E4EBE8
+          rgb-surface-tertiary-alt: "228 235 232"
+          rgb-surface-active-alt: "228 235 232"
+          rgb-surface-nav-selected: "228 235 232"
+          rgb-surface-tab-selected: "228 235 232"
+          rgb-surface-user-message: "228 235 232"
+          rgb-header-primary: "228 235 232"
+          rgb-header-button-hover: "228 235 232"
+          rgb-surface-hover: "234 240 237" # EAF0ED
+          rgb-surface-pressed: "228 235 232"
+          rgb-surface-nav-hover: "234 240 237"
+          rgb-surface-card-hover: "240 244 242"
+          rgb-surface-composer-hover: "246 248 246"
+          rgb-surface-hover-alt: "228 235 232"
+          rgb-header-hover: "214 224 220" # D6E0DC
+          rgb-surface-active: "214 224 220"
+          # borders
+          rgb-border-light: "222 230 227" # DEE6E3
+          rgb-border-menu: "222 230 227"
+          rgb-border-medium: "200 212 208" # C8D4D0
+          rgb-border-medium-alt: "200 212 208"
+          rgb-border-control: "200 212 208"
+          rgb-border-heavy: "169 186 181" # A9BAB5
+          # your avatar: deep amber with dark initials
+          rgb-avatar-fill: "217 138 6" # D98A06
+          rgb-avatar-text: "10 15 17"
+        appearance: *ih-appearance

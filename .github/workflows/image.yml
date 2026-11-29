@@ -82,6 +82,8 @@ jobs:
             grep -q "<title>InfraHive</title>" index.html
             grep -q "\"name\":\"InfraHive\"" manifest.webmanifest
             grep -q "InfraHive" assets/logo.svg
+            grep -q "assets/infrahive.css?v=" index.html
+            test -s assets/infrahive.css && test -s assets/fonts/sora-latin-600-normal.woff2
             test -f /app/LICENSE && grep -q "MIT" /app/LICENSE
             test "$(id -un)" = node
             echo "branding OK, LibreChat LICENSE present, runs as $(id -un)"

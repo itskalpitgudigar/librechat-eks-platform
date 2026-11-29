@@ -1,20 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="InfraHive">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="InfraHive">
   <title>InfraHive (full-bleed app icon)</title>
   <!-- For icons the OS crops to its own shape (Android "maskable", iOS home
-       screen): the gradient fills the whole square and the bubble stays inside
-       the central safe zone (a circle of 80% of the width). -->
+       screen): near-black square, the hexagon kept inside the central safe
+       zone (a circle of 80% of the width). -->
   <defs>
-    <linearGradient id="ih-hive" x1="40" y1="40" x2="472" y2="472" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0F766E"/>
-      <stop offset="0.45" stop-color="#14B8A6"/>
-      <stop offset="1" stop-color="#F59E0B"/>
+    <linearGradient id="ih-hive" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#F5B841"/>
     </linearGradient>
   </defs>
-  <rect width="512" height="512" fill="url(#ih-hive)"/>
-  <g transform="translate(256 262) scale(1.08) translate(-256 -262)">
-    <path d="M190 150 H322 A52 52 0 0 1 374 202 V282 A52 52 0 0 1 322 334 H246 L182 382 L194 334 H190 A52 52 0 0 1 138 282 V202 A52 52 0 0 1 190 150 Z"
-          fill="#FFFFFF"/>
-    <path d="M256 186 C262 220 272 232 306 242 C272 252 262 264 256 298 C250 264 240 252 206 242 C240 232 250 220 256 186 Z"
-          fill="#0F766E"/>
+  <rect width="24" height="24" fill="#0A0F11"/>
+  <g transform="translate(12 12) scale(0.62) translate(-12 -12)">
+    <polygon points="12,1.5 21,6.75 21,17.25 12,22.5 3,17.25 3,6.75" fill="url(#ih-hive)"/>
+    <path d="M12 7l1.2 3.8L17 12l-3.8 1.2L12 17l-1.2-3.8L7 12l3.8-1.2z" fill="#0A0F11"/>
   </g>
 </svg>

@@ -1,21 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="InfraHive">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="InfraHive">
   <title>InfraHive</title>
+  <!-- "Hive" redesign: a flat honeycomb cell, teal to amber, with a spark
+       (the AI) cut out of the middle in the page's near-black. -->
   <defs>
-    <!-- Teal (top left) to amber (bottom right): the "hive" colours. -->
-    <linearGradient id="ih-hive" x1="96" y1="60" x2="420" y2="452" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#0F766E"/>
-      <stop offset="0.45" stop-color="#14B8A6"/>
-      <stop offset="1" stop-color="#F59E0B"/>
+    <linearGradient id="ih-hive" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2DD4BF"/>
+      <stop offset="1" stop-color="#F5B841"/>
     </linearGradient>
   </defs>
-  <!-- Honeycomb cell: a pointy-top hexagon. The wide stroke with round joins
-       gives it soft corners. -->
-  <path d="M256 41 L442 148.5 L442 363.5 L256 471 L70 363.5 L70 148.5 Z"
-        fill="url(#ih-hive)" stroke="url(#ih-hive)" stroke-width="36" stroke-linejoin="round"/>
-  <!-- Chat bubble with a tail at the bottom left. -->
-  <path d="M190 150 H322 A52 52 0 0 1 374 202 V282 A52 52 0 0 1 322 334 H246 L182 382 L194 334 H190 A52 52 0 0 1 138 282 V202 A52 52 0 0 1 190 150 Z"
-        fill="#FFFFFF"/>
-  <!-- Spark: the AI inside the conversation. -->
-  <path d="M256 186 C262 220 272 232 306 242 C272 252 262 264 256 298 C250 264 240 252 206 242 C240 232 250 220 256 186 Z"
-        fill="#0F766E"/>
+  <polygon points="12,1.5 21,6.75 21,17.25 12,22.5 3,17.25 3,6.75" fill="url(#ih-hive)"/>
+  <path d="M12 7l1.2 3.8L17 12l-3.8 1.2L12 17l-1.2-3.8L7 12l3.8-1.2z" fill="#0A0F11"/>
 </svg>
