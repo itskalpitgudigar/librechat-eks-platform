@@ -27,6 +27,12 @@ librechat:
   # Official image, published by the LibreChat project on GitHub's registry
   # (the same image as registry.librechat.ai/librechat-ai/librechat). Pinned
   # to a release, never "latest", so a restart can't silently upgrade it.
+  #
+  # Phase 6 swaps this for our InfraHive image (branding/Dockerfile), built by
+  # .github/workflows/image.yml and stored in ECR:
+  #   739275448192.dkr.ecr.ap-south-1.amazonaws.com/infrahive/librechat:<tag>
+  # Changing this line in a pull request is how a new version is deployed:
+  # merge it and Argo CD rolls it out. See docs/runbooks/05-infrahive-image.md.
   image: ghcr.io/librechat-ai/librechat:v0.8.9
   resources:
     requests:
@@ -39,6 +45,14 @@ librechat:
   # LibreChat's .env.example: https://github.com/danny-avila/LibreChat/blob/main/.env.example
   env:
     HOST: "0.0.0.0" # listen on the pod's network, not just localhost
+
+    # --- Branding (phase 6) ---
+    # The name in the browser tab, on the login page and in emails.
+    APP_TITLE: InfraHive
+    # The line under the chat box (Markdown; "|" separates items). Credits
+    # LibreChat, as its MIT licence and plain fairness ask.
+    CUSTOM_FOOTER: "InfraHive | Built on [LibreChat](https://www.librechat.ai) (MIT licence)"
+
     PORT: "3080"
     # Running behind exactly one proxy (the ALB): trust its X-Forwarded-For
     # header for the real client IP, which the login rate limits use.
