@@ -1,0 +1,81 @@
+# AWS Load Balancer Controller
+#
+# Turns a Kubernetes Ingress into an AWS Application Load Balancer (ALB).
+# Nothing uses it yet; in phase 5 LibreChat gets an Ingress and this
+# controller creates the ALB for it.
+#
+# Its AWS permissions come from EKS Pod Identity (IAM role created by
+# Terraform in terraform/modules/platform/iam.tf, tied to the service account
+# name below).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-load-balancer-controller
+  namespace: argocd
+  # If this file is ever deleted from Git, Argo CD uninstalls the controller
+  # before removing the Application.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://aws.github.io/eks-charts
+    chart: aws-load-balancer-controller
+    targetRevision: 3.7.0
+    helm:
+      valuesObject:
+        clusterName: {{ .Values.clusterName | quote }}
+        # Given explicitly so the controller doesn't need to ask the EC2
+        # metadata service on the node.
+        region: {{ .Values.region | quote }}
+        vpcId: {{ .Values.vpcId | quote }}
+        # One copy is enough for dev. If it's briefly down (e.g. a Spot node
+        # is replaced), existing load balancers keep working; only changes wait.
+        replicaCount: 1
+        serviceAccount:
+          create: true
+          name: aws-load-balancer-controller # must match iam.tf
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # Keep the fields listed under ignoreDifferences as they are in the
+      # cluster when syncing, instead of overwriting them.
+      - RespectIgnoreDifferences=true
+    retry:
+      limit: -1
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+  # The chart makes a fresh self-signed certificate for the controller's
+  # webhook every time it is rendered. Argo CD renders it on every refresh, so
+  # without this it would see "changes" every few minutes and replace a
+  # working certificate with one the running pod doesn't have. We tell it to
+  # leave the certificate and its CA copies alone after the first install.
+  ignoreDifferences:
+    - group: ""
+      kind: Secret
+      name: aws-load-balancer-tls
+      jsonPointers:
+        - /data
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      name: aws-load-balancer-webhook
+      jqPathExpressions:
+        - .webhooks[].clientConfig.caBundle
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      name: aws-load-balancer-webhook
+      jqPathExpressions:
+        - .webhooks[].clientConfig.caBundle

@@ -58,4 +58,41 @@ module "eks" {
   node_instance_types = var.node_instance_types
 
   admin_role_arns = local.sso_admin_role_arns
+
+  # Lets the read-only CI plan job see what Helm has installed (see access.tf).
+  plan_role_arn = data.aws_iam_role.github_plan.arn
+}
+
+# The read-only role that runs "terraform plan" in GitHub Actions (created by
+# the bootstrap stack).
+data "aws_iam_role" "github_plan" {
+  name = "${var.project}-github-plan"
+}
+
+data "aws_caller_identity" "current" {}
+
+# ---------- Argo CD and the add-ons' IAM (phase 4) ----------
+#
+# Same on/off switch as the cluster. On: Terraform installs Argo CD, and Argo
+# CD installs the rest from gitops/. Off: removed together with the cluster.
+#
+# depends_on waits for the WHOLE eks module (nodes, CoreDNS...), not just the
+# control plane, so Argo CD's pods have somewhere to run.
+
+module "platform" {
+  source = "../../modules/platform"
+  count  = var.cluster_enabled ? 1 : 0
+
+  cluster_name = local.cluster_name
+  region       = var.region
+  account_id   = data.aws_caller_identity.current.account_id
+  vpc_id       = module.vpc.vpc_id
+
+  argocd_chart_version = var.argocd_chart_version
+  gitops_repo_url      = var.gitops_repo_url
+  gitops_revision      = var.gitops_revision
+
+  secrets_prefix = "${var.project}/${var.environment}"
+
+  depends_on = [module.eks]
 }

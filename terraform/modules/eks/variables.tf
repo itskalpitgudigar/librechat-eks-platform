@@ -70,3 +70,15 @@ variable "tags" {
   type        = map(string)
   default     = {}
 }
+
+variable "plan_role_arn" {
+  description = "IAM role of the read-only 'terraform plan' CI job. Gets read-only Kubernetes access in plan_role_namespaces so plans can see Helm releases. null = none."
+  type        = string
+  default     = null
+}
+
+variable "plan_role_namespaces" {
+  description = "Namespaces the plan role may read (Helm stores its release records as Secrets there)."
+  type        = list(string)
+  default     = ["argocd"]
+}

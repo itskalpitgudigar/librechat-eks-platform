@@ -77,3 +77,23 @@ variable "sso_admin_permission_set" {
   type        = string
   default     = "AdministratorAccess"
 }
+
+# ---------- Argo CD (phase 4) ----------
+
+variable "argocd_chart_version" {
+  description = "Version of the argo-cd Helm chart."
+  type        = string
+  default     = "10.20.0"
+}
+
+variable "gitops_repo_url" {
+  description = "Git repository Argo CD deploys from."
+  type        = string
+  default     = "https://github.com/itskalpitgudigar/librechat-eks-platform.git"
+}
+
+variable "gitops_revision" {
+  description = "Branch, tag or commit Argo CD deploys. main = whatever is merged."
+  type        = string
+  default     = "main"
+}
