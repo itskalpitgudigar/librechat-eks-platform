@@ -5,8 +5,11 @@ A production-grade deployment of [LibreChat](https://github.com/danny-avila/Libr
 Argo CD and GitHub Actions. It is the platform an AI SRE agent (separate repo)
 watches, diagnoses and helps fix.
 
-> Status: **Phase 0 done** (guardrails and bootstrap). **EKS build step 1:** the
-> dev network (VPC), see [runbook 01](docs/runbooks/01-network.md).
+> Status: **Phase 0 done** (guardrails and bootstrap). Dev network
+> ([runbook 01](docs/runbooks/01-network.md)), dev EKS cluster
+> ([runbook 02](docs/runbooks/02-eks-cluster.md)), and Argo CD with the AWS
+> Load Balancer Controller and External Secrets
+> ([runbook 03](docs/runbooks/03-argocd.md)).
 
 ## Layout
 
@@ -14,14 +17,16 @@ watches, diagnoses and helps fix.
 terraform/
   bootstrap/      one-time: state bucket, budget + anomaly alerts, GitHub OIDC roles (applied by hand)
   modules/vpc/    VPC, subnets over 2 AZs, internet gateway, S3 endpoint, optional interface endpoints
-  modules/        eks, iam, ecr ... (next steps)
-  envs/dev/       dev environment, where faults are injected (network so far)
+  modules/eks/    EKS control plane, Spot node group, managed add-ons, access entries
+  modules/platform/  Argo CD (Helm) + Pod Identity IAM for the add-ons Argo CD installs
+  envs/dev/       dev environment, where faults are injected (switchable on/off)
   envs/prod/      prod environment, the LibreChat I actually use (Phase 2)
+gitops/root/      app-of-apps chart Argo CD syncs: LB controller, External Secrets, ClusterSecretStore
 .github/workflows terraform.yml: gitleaks, fmt, validate, tflint, checkov, plan on PR, gated apply on main
-docs/runbooks/    operational runbooks: 00-account-setup.md, 01-network.md
+docs/runbooks/    operational runbooks: 00-account-setup.md ... 03-argocd.md
 ```
 
-Coming in later phases: `charts/` (Helm), `gitops/` (Argo CD apps), observability
+Coming in later phases: `charts/` (Helm), LibreChat apps in `gitops/`, observability
 stack, SLOs, DR drill reports and postmortems.
 
 ## How changes reach AWS

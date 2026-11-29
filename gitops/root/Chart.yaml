@@ -1,0 +1,11 @@
+# The "root" app of the app-of-apps pattern.
+#
+# Argo CD's root Application (created by Terraform) points at this folder.
+# It is a tiny Helm chart whose templates are themselves Argo CD Applications,
+# one per add-on. Argo CD renders it, creates those Applications, and each of
+# them then installs its own add-on. To add an add-on: add a template here.
+apiVersion: v2
+name: root
+description: App-of-apps for the librechat-eks clusters
+type: application
+version: 0.1.0

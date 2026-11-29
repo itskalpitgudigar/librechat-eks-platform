@@ -1,0 +1,8 @@
+# Defaults only. The real values are passed in by Terraform when it creates
+# the root Application (terraform/modules/platform/argocd.tf), because they
+# differ per cluster or are only known to Terraform.
+repoURL: https://github.com/itskalpitgudigar/librechat-eks-platform.git
+targetRevision: main
+clusterName: ""
+region: ap-south-1
+vpcId: ""

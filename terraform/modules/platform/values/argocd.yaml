@@ -1,0 +1,70 @@
+# Settings for the argo-cd Helm chart, sized for 2 small nodes (4 GiB each).
+# Every option: https://github.com/argoproj/argo-helm/blob/main/charts/argo-cd/values.yaml
+#
+# Requests are what the scheduler reserves for a pod; limits are the most
+# memory it may use before Kubernetes restarts it. No CPU limits, so a pod can
+# borrow idle CPU instead of being throttled.
+
+configs:
+  params:
+    # Serve the web UI over plain HTTP inside the cluster. We only reach it
+    # through "kubectl port-forward", which is already an encrypted tunnel
+    # from your laptop to the API server, so a second TLS layer just causes
+    # certificate warnings. Turn this off once the UI gets a public Ingress.
+    server.insecure: true
+
+# Dex is a login broker for SSO (GitHub/Google login). We use the built-in
+# admin user for now, so it's switched off to save memory.
+dex:
+  enabled: false
+
+# Notifications (Slack/email on sync events) aren't needed yet.
+notifications:
+  enabled: false
+
+# Application controller: compares Git with the cluster and syncs. The busiest
+# part of Argo CD, so it gets the most memory.
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+
+# Repo server: clones Git and renders Helm charts into plain YAML.
+repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+# API server + web UI.
+server:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+
+# Redis: a cache for the controller and server. Losing it is harmless.
+redis:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+# ApplicationSet controller: generates many Applications from a template. Not
+# used yet, but tiny, and handy later (e.g. one app per environment).
+applicationSet:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi

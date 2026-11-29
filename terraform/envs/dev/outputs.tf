@@ -37,3 +37,12 @@ output "kubeconfig_command" {
   description = "Run this on your laptop to point kubectl at the cluster."
   value       = var.cluster_enabled ? "aws eks update-kubeconfig --region ${var.region} --name ${local.cluster_name} --profile librechat-admin" : "cluster is switched off"
 }
+
+output "argocd_ui_commands" {
+  description = "How to open the Argo CD web UI from your laptop (PowerShell)."
+  value = var.cluster_enabled ? join("\n", [
+    "kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath=\"{.data.password}\"  # base64; decode it, see docs/runbooks/03-argocd.md",
+    "kubectl -n argocd port-forward svc/argocd-server 8080:80",
+    "then open http://localhost:8080 and log in as admin",
+  ]) : "cluster is switched off"
+}
