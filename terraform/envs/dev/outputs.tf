@@ -46,3 +46,31 @@ output "argocd_ui_commands" {
     "then open http://localhost:8080 and log in as admin",
   ]) : "cluster is switched off"
 }
+
+output "app_url" {
+  description = "Public URL of LibreChat (works only while the cluster is switched on)."
+  value       = "https://${var.app_hostname}"
+}
+
+output "app_certificate_arn" {
+  description = "ACM certificate for the app hostname (always on, free)."
+  value       = aws_acm_certificate_validation.app.certificate_arn
+}
+
+output "app_secret_name" {
+  description = "Secrets Manager secret holding the generated app passwords and keys."
+  value       = aws_secretsmanager_secret.librechat.name
+}
+
+output "data_volume_ids" {
+  description = "EBS disks that keep MongoDB and Meilisearch data across switch-offs."
+  value = {
+    mongodb     = aws_ebs_volume.mongodb.id
+    meilisearch = aws_ebs_volume.meilisearch.id
+  }
+}
+
+output "alb_dns_name" {
+  description = "AWS name of the load balancer (null while switched off)."
+  value       = one(module.alb[*].dns_name)
+}

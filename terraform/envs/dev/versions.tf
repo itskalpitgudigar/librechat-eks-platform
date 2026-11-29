@@ -1,6 +1,7 @@
 terraform {
-  # 1.10+ is needed for native S3 state locking (use_lockfile).
-  required_version = ">= 1.10.0"
+  # 1.10+ for native S3 state locking (use_lockfile) and ephemeral resources;
+  # 1.11+ for write-only arguments (secret_string_wo in app_secrets.tf).
+  required_version = ">= 1.11.0"
 
   required_providers {
     aws = {
@@ -10,6 +11,12 @@ terraform {
     helm = {
       source  = "hashicorp/helm"
       version = "~> 3.0"
+    }
+    # Generates the app passwords and keys (app_secrets.tf). 3.7+ is needed
+    # for the ephemeral random_password, which never lands in the state file.
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.7"
     }
   }
 

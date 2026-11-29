@@ -1,0 +1,67 @@
+{{- /*
+Static provisioning: hand Kubernetes the two EBS disks Terraform already made
+(terraform/envs/dev/app_storage.tf), instead of letting it create new ones.
+
+  PersistentVolume (PV)       "this disk exists": its volume ID, size, zone.
+                              Cluster-wide object.
+  PersistentVolumeClaim (PVC) "a pod in namespace librechat wants a disk".
+                              claimRef / volumeName tie each PVC to its PV, so
+                              they always pair up with each other.
+
+reclaimPolicy Retain: deleting the PV or PVC (or the whole cluster) never
+deletes the disk. storageClassName "" means "no automatic provisioning".
+nodeAffinity: the disk can only attach in its zone, so pods using it are only
+scheduled on a node in that zone.
+*/}}
+{{- range $component := list "mongodb" "meilisearch" }}
+{{- $vol := index $.Values.dataVolumes $component }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: librechat-{{ $component }}-data
+  labels:
+    {{- include "librechat.labels" (dict "component" $component) | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  capacity:
+    storage: {{ $vol.size }}
+  accessModes:
+    - ReadWriteOnce # one node at a time, which is all an EBS disk allows
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ""
+  claimRef:
+    namespace: {{ $.Release.Namespace }}
+    name: {{ $component }}-data
+  csi:
+    driver: ebs.csi.aws.com
+    volumeHandle: {{ required "dataVolumes.<component>.volumeId is set by Terraform" $vol.volumeId }}
+    # A brand-new disk is blank; the driver formats it as ext4 on first use.
+    fsType: ext4
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: topology.kubernetes.io/zone
+              operator: In
+              values:
+                - {{ required "dataVolumes.zone is set by Terraform" $.Values.dataVolumes.zone }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ $component }}-data
+  labels:
+    {{- include "librechat.labels" (dict "component" $component) | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: ""
+  volumeName: librechat-{{ $component }}-data
+  resources:
+    requests:
+      storage: {{ $vol.size }}
+---
+{{- end }}

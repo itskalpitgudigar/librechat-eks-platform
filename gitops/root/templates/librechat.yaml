@@ -1,0 +1,50 @@
+# LibreChat, MongoDB and Meilisearch (phase 5)
+#
+# Unlike the add-ons, which come from public Helm charts, this app's chart
+# lives in this repo: gitops/apps/librechat. It uses the official container
+# images of all three and our own small Kubernetes manifests, so every line of
+# what runs is visible in Git.
+#
+# The values below come from Terraform (through the root Application): AWS IDs
+# that only exist once Terraform has made them. Until Terraform has passed them
+# in (e.g. between merging a change and approving the apply), the app is
+# simply not created yet, instead of failing on missing values.
+{{- if .Values.librechat.targetGroupArn }}
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: librechat
+  namespace: argocd
+  # If this file is removed from Git, Argo CD deletes the app's Kubernetes
+  # objects first. The data disks survive that: their PersistentVolumes use
+  # reclaimPolicy Retain, and Terraform owns the disks.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    # Install after the add-ons (wave 0) and the secret store (wave 1).
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  source:
+    repoURL: {{ .Values.repoURL | quote }}
+    targetRevision: {{ .Values.targetRevision | quote }}
+    path: gitops/apps/librechat
+    helm:
+      valuesObject:
+        {{- toYaml .Values.librechat | nindent 8 }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: librechat
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: -1
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m
+{{- end }}

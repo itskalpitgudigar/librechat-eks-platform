@@ -1,0 +1,9 @@
+# LibreChat + MongoDB + Meilisearch, deployed by Argo CD (see
+# gitops/root/templates/librechat.yaml). A small chart of our own around the
+# official images, rather than a third-party chart, so every setting is here.
+apiVersion: v2
+name: librechat
+description: LibreChat with MongoDB and Meilisearch, on official images
+type: application
+version: 0.1.0
+appVersion: "v0.8.9"

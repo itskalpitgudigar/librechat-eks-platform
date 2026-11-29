@@ -9,7 +9,8 @@ watches, diagnoses and helps fix.
 > ([runbook 01](docs/runbooks/01-network.md)), dev EKS cluster
 > ([runbook 02](docs/runbooks/02-eks-cluster.md)), and Argo CD with the AWS
 > Load Balancer Controller and External Secrets
-> ([runbook 03](docs/runbooks/03-argocd.md)).
+> ([runbook 03](docs/runbooks/03-argocd.md)), and LibreChat with MongoDB and
+> Meilisearch at https://llm.infrahive.in ([runbook 04](docs/runbooks/04-librechat.md)).
 
 ## Layout
 
@@ -19,14 +20,16 @@ terraform/
   modules/vpc/    VPC, subnets over 2 AZs, internet gateway, S3 endpoint, optional interface endpoints
   modules/eks/    EKS control plane, Spot node group, managed add-ons, access entries
   modules/platform/  Argo CD (Helm) + Pod Identity IAM for the add-ons Argo CD installs
+  modules/alb/    public ALB, target group and DNS record for LibreChat (deleted with the cluster)
   envs/dev/       dev environment, where faults are injected (switchable on/off)
   envs/prod/      prod environment, the LibreChat I actually use (Phase 2)
-gitops/root/      app-of-apps chart Argo CD syncs: LB controller, External Secrets, ClusterSecretStore
+gitops/root/      app-of-apps chart Argo CD syncs: LB controller, External Secrets, ClusterSecretStore, LibreChat app
+gitops/apps/librechat/  our chart for LibreChat + MongoDB + Meilisearch (official images)
 .github/workflows terraform.yml: gitleaks, fmt, validate, tflint, checkov, plan on PR, gated apply on main
-docs/runbooks/    operational runbooks: 00-account-setup.md ... 03-argocd.md
+docs/runbooks/    operational runbooks: 00-account-setup.md ... 04-librechat.md
 ```
 
-Coming in later phases: `charts/` (Helm), LibreChat apps in `gitops/`, observability
+Coming in later phases: a branded LibreChat image, observability
 stack, SLOs, DR drill reports and postmortems.
 
 ## How changes reach AWS

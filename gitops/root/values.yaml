@@ -6,3 +6,8 @@ targetRevision: main
 clusterName: ""
 region: ap-south-1
 vpcId: ""
+
+# Settings for the LibreChat app (gitops/apps/librechat). Filled in by
+# Terraform (terraform/envs/dev/main.tf, librechat_values): the hostname, the
+# Secrets Manager secret, the load balancer's target group and the data disks.
+librechat: {}

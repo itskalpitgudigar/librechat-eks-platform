@@ -1,8 +1,9 @@
 # AWS Load Balancer Controller
 #
 # Turns a Kubernetes Ingress into an AWS Application Load Balancer (ALB).
-# Nothing uses it yet; in phase 5 LibreChat gets an Ingress and this
-# controller creates the ALB for it.
+# LibreChat's ALB is made by Terraform instead (terraform/modules/alb), so
+# here the controller only keeps LibreChat's pod IPs registered in its target
+# group, through a TargetGroupBinding (gitops/apps/librechat).
 #
 # Its AWS permissions come from EKS Pod Identity (IAM role created by
 # Terraform in terraform/modules/platform/iam.tf, tied to the service account

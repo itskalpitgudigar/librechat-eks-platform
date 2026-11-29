@@ -71,7 +71,7 @@ data "aws_iam_role" "github_plan" {
 
 data "aws_caller_identity" "current" {}
 
-# ---------- Argo CD and the add-ons' IAM (phase 4) ----------
+# ---------- Argo CD and the add-ons' IAM (phase 4), app settings (phase 5) ----------
 #
 # Same on/off switch as the cluster. On: Terraform installs Argo CD, and Argo
 # CD installs the rest from gitops/. Off: removed together with the cluster.
@@ -94,5 +94,54 @@ module "platform" {
 
   secrets_prefix = "${var.project}/${var.environment}"
 
-  depends_on = [module.eks]
+  # Facts the LibreChat chart (gitops/apps/librechat) needs that only
+  # Terraform knows. They reach it through the root Argo CD Application.
+  librechat_values = {
+    hostname         = var.app_hostname
+    secretsManagerId = aws_secretsmanager_secret.librechat.name
+    targetGroupArn   = module.alb[0].target_group_arn
+    dataVolumes = {
+      zone = local.data_volume_az
+      mongodb = {
+        volumeId = aws_ebs_volume.mongodb.id
+        size     = "${aws_ebs_volume.mongodb.size}Gi"
+      }
+      meilisearch = {
+        volumeId = aws_ebs_volume.meilisearch.id
+        size     = "${aws_ebs_volume.meilisearch.size}Gi"
+      }
+    }
+  }
+
+  # The secret must hold a value before External Secrets tries to read it.
+  depends_on = [module.eks, aws_secretsmanager_secret_version.librechat]
+}
+
+# ---------- Load balancer and DNS record for LibreChat (phase 5) ----------
+#
+# Same on/off switch as the cluster: the ALB costs about USD 0.024/hour, so it
+# only exists while the cluster does. Terraform owns it (not the cluster), so
+# switching off deletes it cleanly; nothing is orphaned. Why this instead of a
+# Kubernetes Ingress + ExternalDNS: see terraform/modules/alb/main.tf.
+#
+# On switch-off Terraform deletes this before the cluster (it depends on the
+# cluster's security group), and llm.infrahive.in stops resolving.
+
+module "alb" {
+  source = "../../modules/alb"
+  count  = var.cluster_enabled ? 1 : 0
+
+  name              = local.name
+  vpc_id            = module.vpc.vpc_id
+  vpc_cidr          = var.vpc_cidr
+  public_subnet_ids = module.vpc.public_subnet_ids
+
+  # The validation resource's ARN (not the certificate's), so the HTTPS
+  # listener waits until the certificate is actually issued.
+  certificate_arn = aws_acm_certificate_validation.app.certificate_arn
+
+  cluster_security_group_id = module.eks[0].cluster_security_group_id
+
+  hostname = var.app_hostname
+  zone_id  = data.aws_route53_zone.main.zone_id
 }

@@ -66,6 +66,9 @@ resource "helm_release" "argocd_root" {
               clusterName    = var.cluster_name
               region         = var.region
               vpcId          = var.vpc_id
+              # Settings for gitops/apps/librechat (phase 5): IDs of AWS
+              # things Terraform made, such as the target group and disks.
+              librechat = var.librechat_values
             }
           }
         }

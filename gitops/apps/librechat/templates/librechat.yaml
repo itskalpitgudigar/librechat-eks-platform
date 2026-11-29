@@ -1,0 +1,168 @@
+{{- /*
+LibreChat itself: the web app and API server (one Node.js process, port 3080).
+
+Settings arrive three ways:
+  ConfigMap librechat-env     plain settings from values.yaml (librechat.env)
+  Secret    librechat         passwords and keys, made by External Secrets
+  ConfigMap librechat-config  the librechat.yaml config file
+
+Sync wave 1: after the secrets, disks and databases (waves -1 and 0).
+*/}}
+{{- $c := dict "component" "librechat" }}
+{{- $env := merge (dict
+  "DOMAIN_CLIENT" (printf "https://%s" .Values.hostname)
+  "DOMAIN_SERVER" (printf "https://%s" .Values.hostname)
+  ) .Values.librechat.env }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: librechat-env
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+data:
+  {{- range $k, $v := $env }}
+  {{ $k }}: {{ $v | toString | quote }}
+  {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: librechat-config
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+data:
+  librechat.yaml: |
+    {{- .Files.Get "files/librechat.yaml" | nindent 4 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: librechat
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  selector:
+    {{- include "librechat.selectorLabels" $c | nindent 4 }}
+  ports:
+    - name: http
+      port: 3080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: librechat
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  replicas: 1
+  # On an upgrade, start the new pod and wait until it's healthy before
+  # stopping the old one: no downtime.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      {{- include "librechat.selectorLabels" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "librechat.labels" $c | nindent 8 }}
+      annotations:
+        # Environment variables and mounted files are read only at start-up.
+        # These checksums change whenever the settings do, which makes
+        # Kubernetes roll out a fresh pod that picks them up.
+        checksum/env: {{ toJson $env | sha256sum }}
+        checksum/config: {{ .Files.Get "files/librechat.yaml" | sha256sum }}
+    spec:
+      securityContext:
+        # The image already runs as the unprivileged "node" user (uid 1000);
+        # this makes Kubernetes refuse to start it as root by mistake.
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+      containers:
+        - name: librechat
+          image: {{ .Values.librechat.image }}
+          ports:
+            - name: http
+              containerPort: 3080
+          envFrom:
+            - configMapRef:
+                name: librechat-env
+            - secretRef:
+                name: librechat
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # Startup: give it up to 3 minutes to connect to MongoDB and start.
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          # Readiness: only receive traffic (from the load balancer too) while
+          # /health answers.
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          # Liveness: restart the container if it stops answering for a minute.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.librechat.resources | nindent 12 }}
+          volumeMounts:
+            - name: config
+              mountPath: /app/librechat.yaml
+              subPath: librechat.yaml
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: librechat-config
+---
+{{- if .Values.targetGroupArn }}
+# TargetGroupBinding: the bridge to the Terraform-made load balancer
+# (terraform/modules/alb). It tells the AWS Load Balancer Controller "keep the
+# IPs of the librechat Service's ready pods registered in this target group".
+# It never creates or deletes a load balancer; Terraform owns that.
+#
+# No "networking" section on purpose: the firewall rule letting the load
+# balancer reach the pods is Terraform's too, so the controller changes no
+# security groups.
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: librechat
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    # The CRD comes with the Load Balancer Controller app; don't fail the
+    # dry run if it isn't installed yet on a brand-new cluster.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  serviceRef:
+    name: librechat
+    port: 3080
+  targetGroupARN: {{ .Values.targetGroupArn }}
+  targetType: ip
+{{- end }}
