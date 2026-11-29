@@ -10,3 +10,16 @@ az_count = 2
 #   interface_endpoints = ["ecr.api", "ecr.dkr", "sts", "ec2", "eks-auth", "logs"]
 # That costs about USD 8/month each (single AZ). See docs/runbooks/01-network.md.
 interface_endpoints = []
+
+# ---------- EKS ----------
+# The on/off switch (cluster_enabled) is NOT set here: it comes from the
+# DEV_CLUSTER_ENABLED GitHub variable, so flipping it needs no pull request.
+kubernetes_version  = "1.36"
+node_count          = 2
+node_capacity_type  = "SPOT"
+node_instance_types = ["t3.medium", "t3a.medium"]
+
+# Anyone can reach the API URL, but every request needs your AWS login. To lock
+# it to your home IP, put it here, e.g. ["203.0.113.7/32"] (GitHub Actions
+# would then also need its IP ranges, so leave it open for now).
+public_access_cidrs = ["0.0.0.0/0"]

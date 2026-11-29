@@ -109,6 +109,10 @@ jobs:
       - if: steps.check.outputs.run == 'true'
         name: terraform plan
         working-directory: ${{ matrix.stack }}
+        env:
+          # The dev cluster's on/off switch, read from a GitHub variable so
+          # plan and apply always agree. Unset means off (no cost).
+          TF_VAR_cluster_enabled: ${{ vars.DEV_CLUSTER_ENABLED || 'false' }}
         run: |
           terraform init -input=false
           terraform plan -input=false -lock-timeout=5m -no-color -out=tfplan | tee plan.txt
@@ -169,6 +173,8 @@ jobs:
       - if: steps.check.outputs.run == 'true'
         name: terraform apply
         working-directory: ${{ matrix.stack }}
+        env:
+          TF_VAR_cluster_enabled: ${{ vars.DEV_CLUSTER_ENABLED || 'false' }}
         run: |
           terraform init -input=false
           terraform apply -input=false -lock-timeout=5m -auto-approve
