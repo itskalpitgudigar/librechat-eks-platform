@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           # LibreChat version from the Dockerfile's base image line (…:v0.8.9@sha256:…)
-          upstream=$(grep -oP '^ARG LIBRECHAT_IMAGE=\S+:\K[^@]+' branding/Dockerfile)
+          upstream=$(grep -oP '^ARG LIBRECHAT_IMAGE=[^:@]+:\K[^@]+' branding/Dockerfile)
           tag="${upstream}-${GITHUB_SHA::7}"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "Image tag: $tag"
