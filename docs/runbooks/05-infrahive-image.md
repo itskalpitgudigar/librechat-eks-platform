@@ -26,9 +26,11 @@ Argo CD ──> Deployment librechat ──> node pulls the image from ECR
 |---|---|---|
 | Logo, favicon, app icons | `branding/assets/` (from `branding/logo.svg`, `logo-square.svg`) | yes |
 | Tab title before the app loads, "install as app" name | `branding/patch-dist.cjs` | yes |
+| Sora heading font | `branding/assets/fonts/` (OFL licence) | yes |
+| Login page layout, honeycomb background, amber halo | `branding/assets/infrahive.css` | yes |
 | App name (tab, login page) | `APP_TITLE` in `gitops/apps/librechat/values.yaml` | no |
 | Footer under the chat box | `CUSTOM_FOOTER` in `values.yaml` | no |
-| Welcome heading, button colour | `interface:` in `gitops/apps/librechat/files/librechat.yaml` | no |
+| Welcome heading; all colours (dark + light), heading font, login field size and corners | `interface:` (`theme`) in `gitops/apps/librechat/files/librechat.yaml` | no |
 
 LibreChat is MIT licensed. The image keeps LibreChat's `/app/LICENSE`
 unchanged (the CI check fails if it's missing) and the footer credits LibreChat.
@@ -116,4 +118,23 @@ the browser refreshes its cache; reload once or twice.
 | push: "tag invalid: The image tag ... already exists" | immutable tags | the workflow skips existing tags; if you see this, two runs raced; re-run |
 | pod `ImagePullBackOff` | tag typo in values.yaml, or the image was deleted by the lifecycle policy | `kubectl -n librechat describe pod -l app.kubernetes.io/component=librechat`, fix the tag. The old pod keeps serving meanwhile (rolling update waits for the new one) |
 | old LibreChat logo still shows | browser cache / service worker | private window, or hard reload (Ctrl+Shift+R) |
-| buttons still green | theme rejected | `kubectl -n librechat logs deploy/librechat \| Select-String theme` |
+| colours back to LibreChat's grey | theme rejected | `kubectl -n librechat logs deploy/librechat \| Select-String theme` |
+
+## The "Hive" look: theme vs stylesheet
+
+Two layers, on purpose:
+
+1. **Deployment theme** (`interface.theme` in `librechat.yaml`): LibreChat's
+   official styling API. About 60 colour tokens per mode (page, sidebar, chat
+   box, menus, borders, text, accents), plus heading font and login field
+   sizing. Safe across upgrades; LibreChat validates it at start-up and falls
+   back to its stock colours (with a log warning) if something is wrong.
+   Changing it needs no image build.
+2. **`branding/assets/infrahive.css`**: only what the theme can't express
+   (login page layout, honeycomb background, Sora font files). It targets
+   LibreChat's page structure, so after a LibreChat upgrade check the login
+   page; a rule that stops matching just falls back to the plain themed look.
+
+Checking a theme edit before merging (needs Node 22+ and a LibreChat checkout):
+the theme validator is `collectThemeIssues` in
+`packages/data-provider/src/theme.ts`.

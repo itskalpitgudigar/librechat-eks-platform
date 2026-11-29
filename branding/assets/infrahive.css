@@ -1,0 +1,67 @@
+/*
+ * InfraHive: the few touches LibreChat's theme can't express.
+ *
+ * Colours, fonts, corner radii and login field sizes live in the deployment
+ * theme (gitops/apps/librechat/files/librechat.yaml, interface.theme), which
+ * is LibreChat's official, upgrade-safe styling API. This file is loaded on
+ * every page (patch-dist.cjs adds the <link>) and does only what the theme
+ * can't:
+ *   1. load the Sora font (headings), bundled in the image (OFL licence)
+ *   2. the login page: logo directly above the form, honeycomb background,
+ *      Sora heading, amber halo on the Continue button
+ *
+ * Selectors here follow LibreChat's page structure, which can change between
+ * releases. If an upgrade changes it, a rule simply stops matching and the
+ * page falls back to the plain themed look; nothing breaks. Check the login
+ * page after every LibreChat upgrade.
+ */
+
+/* ---------- 1. Sora ---------- */
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/sora-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Sora';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/sora-latin-600-normal.woff2') format('woff2');
+}
+
+/* ---------- 2. Login, register and password pages ---------- */
+/* The auth layout is the full-height column that holds our logo image. */
+.min-h-screen:has(> * > * > img[src='assets/logo.svg']) {
+  /* Centre logo + form together, instead of logo at the very top. */
+  justify-content: center;
+  gap: 1.5rem;
+  /* Honeycomb lines in teal, fading out towards the edges. */
+  background-color: rgb(var(--surface-primary));
+  background-image:
+    radial-gradient(ellipse at 50% 50%, rgb(var(--surface-primary) / 0.2) 0%, rgb(var(--surface-primary)) 70%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100M28 0L28 34L0 50L0 84L28 100L56 84L56 50L28 34' fill='none' stroke='%232DD4BF' stroke-opacity='.09'/%3E%3C/svg%3E");
+  background-size: auto, 56px 100px;
+}
+/* Logo: bigger (64px) and no longer pinned to the top edge. */
+.min-h-screen:has(> * > * > img[src='assets/logo.svg']) > * > *:has(> img[src='assets/logo.svg']) {
+  height: 4rem;
+  margin-top: 0;
+}
+/* The form box: no own background (the honeycomb shows through), and it no
+   longer stretches to fill the page, so it sits right under the logo. */
+.min-h-screen:has(> * > * > img[src='assets/logo.svg']) > main {
+  flex-grow: 0;
+}
+.min-h-screen:has(> * > * > img[src='assets/logo.svg']) > main > div {
+  background: transparent;
+}
+.min-h-screen:has(> * > * > img[src='assets/logo.svg']) h1 {
+  font-family: Sora, Inter, sans-serif;
+  letter-spacing: -0.01em;
+}
+.min-h-screen:has(> * > * > img[src='assets/logo.svg']) button[type='submit'] {
+  box-shadow: 0 0 0 3px rgb(245 184 65 / 0.28);
+}

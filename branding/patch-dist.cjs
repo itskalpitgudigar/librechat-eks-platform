@@ -5,7 +5,8 @@
 // Three jobs:
 //
 // 1. index.html: the page title and description browsers show before the app
-//    has loaded (LibreChat swaps in APP_TITLE once it has).
+//    has loaded (LibreChat swaps in APP_TITLE once it has), and a link to our
+//    stylesheet, assets/infrahive.css.
 // 2. manifest.webmanifest: the name and colour used when someone installs the
 //    site as an app ("Add to home screen").
 // 3. Caches. LibreChat's build left two kinds of copies of the files we change:
@@ -58,6 +59,20 @@ for (const name of fs.readdirSync(path.join(dist, 'assets'))) {
     `$1${DESCRIPTION}$2`,
   );
   if (html === before) warn('index.html: title/description not found, left as is');
+
+  // Our stylesheet (assets/infrahive.css). The ?v=<fingerprint> changes when
+  // the file does, so browsers never keep a stale copy (assets are cached for
+  // 2 days, index.html is never cached).
+  const css = path.join(dist, 'assets', 'infrahive.css');
+  if (fs.existsSync(css)) {
+    const v = crypto.createHash('md5').update(fs.readFileSync(css)).digest('hex').slice(0, 10);
+    const link = `<link rel="stylesheet" href="assets/infrahive.css?v=${v}" />`;
+    if (html.includes('</head>')) {
+      html = html.replace('</head>', `    ${link}\n  </head>`);
+    } else {
+      warn('index.html: no </head>, stylesheet not linked');
+    }
+  }
   fs.writeFileSync(file, html);
   changed.add('index.html');
 }

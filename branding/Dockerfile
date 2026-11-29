@@ -8,12 +8,17 @@
 #
 #   assets/*.png, assets/logo.svg   our logo and icons, replacing LibreChat's
 #                                   files of the same names
+#   assets/fonts/sora-*.woff2       the Sora heading font (SIL OFL licence,
+#                                   Sora-OFL.txt), served from our own site
+#   assets/infrahive.css            a small stylesheet for what the theme
+#                                   can't do (login page layout, honeycomb)
 #   patch-dist.cjs                  renames the browser tab title and the
-#                                   "install as app" name, and makes browsers
-#                                   that cached the old icons fetch the new ones
+#                                   "install as app" name, links the
+#                                   stylesheet, and makes browsers that cached
+#                                   the old icons fetch the new ones
 #
 # Everything that LibreChat lets you change by configuration (app title, footer,
-# welcome text, colours) is NOT here; it lives in gitops/apps/librechat
+# welcome text, the colour/font/radius theme) is NOT here; it lives in gitops/apps/librechat
 # (values.yaml and files/librechat.yaml), so it can change without a rebuild.
 #
 # Licence: LibreChat is MIT licensed. The base image keeps its LICENSE file at
