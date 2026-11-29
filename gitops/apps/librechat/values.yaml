@@ -31,7 +31,7 @@ librechat:
   # Changing this line in a pull request is how a new version is deployed:
   # merge it and Argo CD rolls it out. See docs/runbooks/05-infrahive-image.md.
   # (Stock image, for comparison: ghcr.io/librechat-ai/librechat:v0.8.9)
-  image: 739275448192.dkr.ecr.ap-south-1.amazonaws.com/infrahive/librechat:v0.8.9-48c46ec
+  image: 739275448192.dkr.ecr.ap-south-1.amazonaws.com/infrahive/librechat:v0.8.9-1bb23cd
   resources:
     requests:
       cpu: 100m
