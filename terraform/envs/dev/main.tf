@@ -30,14 +30,14 @@ data "aws_iam_roles" "sso_admin" {
   path_prefix = "/aws-reserved/sso.amazonaws.com/"
 }
 
-data "aws_caller_identity" "current" {}
-
 locals {
-  # EKS access entries want the role ARN without the /aws-reserved/... path.
-  sso_admin_role_arns = [
-    for n in data.aws_iam_roles.sso_admin.names :
-    "arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/${n}"
-  ]
+  # Access entries need the role's full ARN, including its path:
+  #   arn:aws:iam::<account>:role/aws-reserved/sso.amazonaws.com/<region>/AWSReservedSSO_...
+  # EKS rejects the short form without the path as "invalid principal". (The
+  # short form is only for the old aws-auth ConfigMap.) EKS still matches your
+  # kubectl requests to this entry, because it resolves the role you log in as
+  # to its full ARN.
+  sso_admin_role_arns = sort(tolist(data.aws_iam_roles.sso_admin.arns))
 }
 
 module "eks" {

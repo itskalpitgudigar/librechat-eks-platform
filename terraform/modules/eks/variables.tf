@@ -60,7 +60,7 @@ variable "node_disk_size" {
 }
 
 variable "admin_role_arns" {
-  description = "IAM role ARNs to give cluster-admin access. For SSO roles, use the ARN without the aws-reserved/... path."
+  description = "IAM role ARNs to give cluster-admin access. Use the full ARN, including any path (SSO roles live under aws-reserved/sso.amazonaws.com/<region>/)."
   type        = list(string)
   default     = []
 }
