@@ -24,16 +24,14 @@ dataVolumes:
 
 # ---------- LibreChat ----------
 librechat:
-  # Official image, published by the LibreChat project on GitHub's registry
-  # (the same image as registry.librechat.ai/librechat-ai/librechat). Pinned
-  # to a release, never "latest", so a restart can't silently upgrade it.
-  #
-  # Phase 6 swaps this for our InfraHive image (branding/Dockerfile), built by
-  # .github/workflows/image.yml and stored in ECR:
-  #   739275448192.dkr.ecr.ap-south-1.amazonaws.com/infrahive/librechat:<tag>
+  # Our InfraHive image: the official LibreChat release with our branding on
+  # top (branding/Dockerfile), built by .github/workflows/image.yml and stored
+  # in ECR. Tag = <LibreChat version>-<commit it was built from>, never
+  # "latest", so a restart can't silently change what runs.
   # Changing this line in a pull request is how a new version is deployed:
   # merge it and Argo CD rolls it out. See docs/runbooks/05-infrahive-image.md.
-  image: ghcr.io/librechat-ai/librechat:v0.8.9
+  # (Stock image, for comparison: ghcr.io/librechat-ai/librechat:v0.8.9)
+  image: 739275448192.dkr.ecr.ap-south-1.amazonaws.com/infrahive/librechat:v0.8.9-48c46ec
   resources:
     requests:
       cpu: 100m
