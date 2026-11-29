@@ -97,3 +97,35 @@ variable "gitops_revision" {
   type        = string
   default     = "main"
 }
+
+# ---------- LibreChat (phase 5) ----------
+
+variable "hosted_zone_id" {
+  description = "Route 53 public hosted zone the app's records go in (infrahive.in). Shared with another project: this stack only writes records under app_hostname."
+  type        = string
+  default     = "Z0388855P26A1XUB1FDA"
+}
+
+variable "app_hostname" {
+  description = "Public hostname of LibreChat. Must be inside the hosted zone."
+  type        = string
+  default     = "llm.infrahive.in"
+}
+
+variable "app_secrets_version" {
+  description = "Bump (1 -> 2) to generate and store new app passwords and keys. Read docs/runbooks/04-librechat.md first: MongoDB keeps the old passwords."
+  type        = number
+  default     = 1
+}
+
+variable "mongodb_volume_size_gib" {
+  description = "Size of MongoDB's data disk in GiB. Can be increased later (never decreased)."
+  type        = number
+  default     = 4
+}
+
+variable "meilisearch_volume_size_gib" {
+  description = "Size of Meilisearch's data disk in GiB. Can be increased later (never decreased)."
+  type        = number
+  default     = 2
+}

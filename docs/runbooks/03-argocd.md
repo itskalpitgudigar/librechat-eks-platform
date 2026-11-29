@@ -99,9 +99,12 @@ External Secrets is running; Argo CD retries automatically.
 cluster and nodes. The LB controller and External Secrets are not uninstalled
 one by one; they disappear with the cluster.
 
-**Before switching off in phase 5 and later:** if the LB controller has made
-an ALB (from an Ingress), delete the Ingress first and wait for the ALB to go
-away, otherwise the ALB is left behind in AWS and keeps costing money.
+**Load balancers and switch-off:** LibreChat's ALB is made by Terraform
+([runbook 04](04-librechat.md)), so switch-off deletes it automatically. If you
+ever add a Kubernetes **Ingress** (or a Service of type LoadBalancer), the LB
+controller makes that load balancer and Terraform doesn't know about it:
+delete the Ingress first and wait for the load balancer to go away, otherwise
+it is left behind in AWS and keeps costing money.
 
 ## Why the CI plan role can now read the argocd namespace
 

@@ -1,0 +1,78 @@
+{{- /*
+Meilisearch: the search engine behind LibreChat's "search conversations" box.
+One replica on its Terraform-made EBS disk. Only the master key is secret.
+*/}}
+{{- $c := dict "component" "meilisearch" }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: meilisearch
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+spec:
+  selector:
+    {{- include "librechat.selectorLabels" $c | nindent 4 }}
+  ports:
+    - name: http
+      port: 7700
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: meilisearch
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+spec:
+  serviceName: meilisearch
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "librechat.selectorLabels" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "librechat.labels" $c | nindent 8 }}
+    spec:
+      containers:
+        - name: meilisearch
+          image: {{ .Values.meilisearch.image }}
+          ports:
+            - name: http
+              containerPort: 7700
+          env:
+            # production mode refuses to start without a master key, and
+            # turns off the built-in web search preview.
+            - name: MEILI_ENV
+              value: production
+            - name: MEILI_NO_ANALYTICS
+              value: "true"
+            # A sub-folder, so the disk's lost+found folder stays out of it.
+            - name: MEILI_DB_PATH
+              value: /meili_data/data.ms
+            - name: MEILI_MAX_INDEXING_MEMORY
+              value: {{ .Values.meilisearch.maxIndexingMemory | quote }}
+          envFrom:
+            - secretRef:
+                name: meilisearch # MEILI_MASTER_KEY
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.meilisearch.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /meili_data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: meilisearch-data

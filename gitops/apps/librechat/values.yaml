@@ -1,0 +1,105 @@
+# Defaults for the LibreChat app chart. Values marked "from Terraform" are
+# passed in by the root Application and differ per cluster; don't set them here.
+
+# Public hostname (from Terraform). Used for LibreChat's own links/cookies.
+hostname: llm.infrahive.in
+
+# Name of the Secrets Manager secret holding the generated passwords and keys
+# (from Terraform, terraform/envs/dev/app_secrets.tf).
+secretsManagerId: librechat-eks/dev/librechat
+
+# Target group of the Terraform-made load balancer (from Terraform). The
+# TargetGroupBinding keeps the LibreChat pods registered in it.
+targetGroupArn: ""
+
+# The EBS disks Terraform keeps across switch-offs (from Terraform).
+dataVolumes:
+  zone: ""
+  mongodb:
+    volumeId: ""
+    size: 4Gi
+  meilisearch:
+    volumeId: ""
+    size: 2Gi
+
+# ---------- LibreChat ----------
+librechat:
+  # Official image, published by the LibreChat project on GitHub's registry
+  # (the same image as registry.librechat.ai/librechat-ai/librechat). Pinned
+  # to a release, never "latest", so a restart can't silently upgrade it.
+  image: ghcr.io/librechat-ai/librechat:v0.8.9
+  resources:
+    requests:
+      cpu: 100m
+      memory: 384Mi
+    limits:
+      memory: 1Gi
+
+  # Plain (non-secret) settings, as environment variables. Every option is in
+  # LibreChat's .env.example: https://github.com/danny-avila/LibreChat/blob/main/.env.example
+  env:
+    HOST: "0.0.0.0" # listen on the pod's network, not just localhost
+    PORT: "3080"
+    # Running behind exactly one proxy (the ALB): trust its X-Forwarded-For
+    # header for the real client IP, which the login rate limits use.
+    TRUST_PROXY: "1"
+    # Ask search engines not to index the site.
+    NO_INDEX: "true"
+    # One JSON object per log line on stdout: easy to search in CloudWatch or
+    # Loki later, and for the SRE agent to read.
+    CONSOLE_JSON: "true"
+    DEBUG_LOGGING: "false"
+
+    # --- Accounts ---
+    # Public website, so nobody can sign up by themselves. Create accounts
+    # with "npm run create-user" inside the pod (docs/runbooks/04-librechat.md).
+    ALLOW_REGISTRATION: "false"
+    ALLOW_EMAIL_LOGIN: "true"
+    ALLOW_SOCIAL_LOGIN: "false"
+    ALLOW_SOCIAL_REGISTRATION: "false"
+    # No email service is configured, so no reset emails or verification.
+    ALLOW_PASSWORD_RESET: "false"
+    ALLOW_UNVERIFIED_EMAIL_LOGIN: "true"
+
+    # --- AI providers ---
+    # "user_provided": LibreChat stores no API key of its own. Each user pastes
+    # their own key in the UI; LibreChat encrypts it with CREDS_KEY/CREDS_IV
+    # and saves it in MongoDB. No LLM costs land on this project.
+    ENDPOINTS: "anthropic,openAI,google"
+    ANTHROPIC_API_KEY: user_provided
+    OPENAI_API_KEY: user_provided
+    GOOGLE_KEY: user_provided
+
+    # --- Search (Meilisearch) ---
+    SEARCH: "true"
+    MEILI_HOST: http://meilisearch:7700
+    MEILI_NO_ANALYTICS: "true"
+
+# ---------- MongoDB ----------
+# LibreChat's main database: users, conversations, messages, settings.
+mongodb:
+  image: mongo:8.0.20 # the version LibreChat's own docker-compose uses
+  # MongoDB's cache would otherwise size itself from the NODE's memory (4 GiB)
+  # and get the pod killed for going over its limit.
+  wiredTigerCacheSizeGB: "0.25"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+
+# ---------- Meilisearch ----------
+# Full-text search over conversations. Only an index: LibreChat can rebuild it
+# from MongoDB, so losing it loses nothing.
+meilisearch:
+  # Same version as LibreChat's docker-compose. Upgrading Meilisearch changes
+  # its on-disk format; see docs/runbooks/04-librechat.md before bumping.
+  image: getmeili/meilisearch:v1.35.1
+  maxIndexingMemory: 256Mb
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+    limits:
+      memory: 512Mi

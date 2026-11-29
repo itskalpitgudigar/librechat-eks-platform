@@ -52,6 +52,12 @@ variable "secrets_prefix" {
   type        = string
 }
 
+variable "librechat_values" {
+  description = "Values for the LibreChat app chart (gitops/apps/librechat), passed through the root Application: hostname, target group ARN, data volume IDs and so on. See terraform/envs/dev/main.tf."
+  type        = any
+  default     = {}
+}
+
 variable "tags" {
   description = "Extra tags for every AWS resource in this module."
   type        = map(string)

@@ -1,0 +1,100 @@
+{{- /*
+MongoDB: LibreChat's database. One replica on the Terraform-made EBS disk.
+
+A StatefulSet (not a Deployment) because it guarantees there is never more
+than one MongoDB pod using the disk at a time, even during a restart.
+*/}}
+{{- $c := dict "component" "mongodb" }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mongodb-init
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+data:
+  create-app-user.js: |
+    {{- .Files.Get "files/mongo-init.js" | nindent 4 }}
+---
+# "Headless" Service (clusterIP: None): a DNS name, mongodb, that points
+# straight at the pod. LibreChat connects to mongodb:27017.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+spec:
+  clusterIP: None
+  selector:
+    {{- include "librechat.selectorLabels" $c | nindent 4 }}
+  ports:
+    - name: mongodb
+      port: 27017
+      targetPort: mongodb
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb
+  labels:
+    {{- include "librechat.labels" $c | nindent 4 }}
+spec:
+  serviceName: mongodb
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "librechat.selectorLabels" $c | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "librechat.labels" $c | nindent 8 }}
+      annotations:
+        # Restart the pod when the init script changes (matters only for a
+        # fresh disk, but keeps Git and the cluster honest).
+        checksum/init: {{ .Files.Get "files/mongo-init.js" | sha256sum }}
+    spec:
+      # Time for MongoDB to flush to disk when stopped.
+      terminationGracePeriodSeconds: 60
+      containers:
+        - name: mongodb
+          image: {{ .Values.mongodb.image }}
+          # Arguments starting with "-" are passed to mongod by the image's
+          # entrypoint. The entrypoint starts as root, makes the disk owned by
+          # the mongodb user, then runs mongod as that user.
+          args:
+            - --wiredTigerCacheSizeGB
+            - {{ .Values.mongodb.wiredTigerCacheSizeGB | quote }}
+          ports:
+            - name: mongodb
+              containerPort: 27017
+          envFrom:
+            - secretRef:
+                name: mongodb
+          # A plain TCP check: cheap, and enough to know mongod is accepting
+          # connections. (Running the mongosh shell every few seconds would
+          # cost ~100 MB of memory each time.)
+          readinessProbe:
+            tcpSocket:
+              port: mongodb
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: mongodb
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            failureThreshold: 6
+          resources:
+            {{- toYaml .Values.mongodb.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data/db
+            - name: init
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: mongodb-data
+        - name: init
+          configMap:
+            name: mongodb-init
