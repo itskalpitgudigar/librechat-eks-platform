@@ -33,3 +33,47 @@ variable "interface_endpoints" {
   type        = list(string)
   default     = []
 }
+
+# ---------- EKS ----------
+
+variable "cluster_enabled" {
+  description = "The on/off switch. true = the EKS cluster and nodes exist (about USD 0.15/hour); false = deleted. Set from the DEV_CLUSTER_ENABLED GitHub variable, not in terraform.tfvars."
+  type        = bool
+  default     = false
+}
+
+variable "kubernetes_version" {
+  description = "Kubernetes version of the cluster."
+  type        = string
+  default     = "1.36"
+}
+
+variable "public_access_cidrs" {
+  description = "IP ranges allowed to reach the cluster API from the internet (IAM auth is still required)."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
+variable "node_count" {
+  description = "Number of worker nodes."
+  type        = number
+  default     = 2
+}
+
+variable "node_capacity_type" {
+  description = "SPOT or ON_DEMAND."
+  type        = string
+  default     = "SPOT"
+}
+
+variable "node_instance_types" {
+  description = "EC2 instance types for the nodes."
+  type        = list(string)
+  default     = ["t3.medium", "t3a.medium"]
+}
+
+variable "sso_admin_permission_set" {
+  description = "Name of the IAM Identity Center permission set whose role gets cluster-admin (the one behind the librechat-admin profile)."
+  type        = string
+  default     = "AdministratorAccess"
+}
