@@ -115,6 +115,10 @@ interface:
           authFieldHeight: "52px"
           authButtonHeight: "52px"
           authControlRadius: "14px"
+          # Fields paint field-fill (the card colour) and the floating label
+          # blends into it. Without this, the label keeps the page colour as
+          # its background and shows as a dark box inside the filled field.
+          fieldFillStyle: "fill"
       light:
         colors:
           # text
