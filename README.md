@@ -1,3 +1,5 @@
+<p align="center"><img src="branding/logo.svg" width="96" alt="InfraHive logo"></p>
+
 # librechat-eks-platform
 
 A production-grade deployment of [LibreChat](https://github.com/danny-avila/LibreChat)
@@ -10,7 +12,9 @@ watches, diagnoses and helps fix.
 > ([runbook 02](docs/runbooks/02-eks-cluster.md)), and Argo CD with the AWS
 > Load Balancer Controller and External Secrets
 > ([runbook 03](docs/runbooks/03-argocd.md)), and LibreChat with MongoDB and
-> Meilisearch at https://llm.infrahive.in ([runbook 04](docs/runbooks/04-librechat.md)).
+> Meilisearch at https://llm.infrahive.in ([runbook 04](docs/runbooks/04-librechat.md)),
+> rebranded as **InfraHive** with an overlay image built in CI and stored in
+> ECR ([runbook 05](docs/runbooks/05-infrahive-image.md)).
 
 ## Layout
 
@@ -21,16 +25,22 @@ terraform/
   modules/eks/    EKS control plane, Spot node group, managed add-ons, access entries
   modules/platform/  Argo CD (Helm) + Pod Identity IAM for the add-ons Argo CD installs
   modules/alb/    public ALB, target group and DNS record for LibreChat (deleted with the cluster)
-  envs/dev/       dev environment, where faults are injected (switchable on/off)
+  envs/dev/       dev environment, where faults are injected (switchable on/off), + ECR repo for the image
   envs/prod/      prod environment, the LibreChat I actually use (Phase 2)
 gitops/root/      app-of-apps chart Argo CD syncs: LB controller, External Secrets, ClusterSecretStore, LibreChat app
-gitops/apps/librechat/  our chart for LibreChat + MongoDB + Meilisearch (official images)
+gitops/apps/librechat/  our chart for LibreChat + MongoDB + Meilisearch
+branding/         InfraHive overlay image: Dockerfile FROM official LibreChat, logo, icons
 .github/workflows terraform.yml: gitleaks, fmt, validate, tflint, checkov, plan on PR, gated apply on main
-docs/runbooks/    operational runbooks: 00-account-setup.md ... 04-librechat.md
+                  image.yml: build + check the InfraHive image on PR, push to ECR on main
+docs/runbooks/    operational runbooks: 00-account-setup.md ... 05-infrahive-image.md
 ```
 
-Coming in later phases: a branded LibreChat image, observability
-stack, SLOs, DR drill reports and postmortems.
+Coming in later phases: observability stack, SLOs, DR drill reports and
+postmortems.
+
+InfraHive is [LibreChat](https://github.com/danny-avila/LibreChat) (MIT
+licence) with our own logo and settings; all credit for the app goes to the
+LibreChat project.
 
 ## How changes reach AWS
 

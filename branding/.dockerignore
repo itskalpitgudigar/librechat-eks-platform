@@ -1,0 +1,5 @@
+# Only what the Dockerfile uses goes to the build.
+*
+!Dockerfile
+!assets/
+!patch-dist.cjs

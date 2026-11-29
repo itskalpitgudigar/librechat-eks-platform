@@ -129,3 +129,41 @@ variable "meilisearch_volume_size_gib" {
   type        = number
   default     = 2
 }
+
+# ---------- InfraHive image (phase 6) ----------
+
+variable "image_repository_name" {
+  description = "Name of the ECR repository for the InfraHive (branded LibreChat) image."
+  type        = string
+  default     = "infrahive/librechat"
+}
+
+variable "image_keep_count" {
+  description = "How many images the ECR lifecycle policy keeps (older ones are deleted). Each is a possible rollback target."
+  type        = number
+  default     = 5
+}
+
+variable "github_owner" {
+  description = "GitHub user that owns this repository (for the image push role's trust policy)."
+  type        = string
+  default     = "itskalpitgudigar"
+}
+
+variable "github_repo" {
+  description = "This repository's name, without the owner."
+  type        = string
+  default     = "librechat-eks-platform"
+}
+
+variable "github_owner_id" {
+  description = "Numeric GitHub ID of the owner (GitHub's immutable-ID OIDC subject form; same value as in terraform/bootstrap)."
+  type        = string
+  default     = "359935187"
+}
+
+variable "github_repo_id" {
+  description = "Numeric GitHub ID of this repository (same value as in terraform/bootstrap)."
+  type        = string
+  default     = "1467812801"
+}

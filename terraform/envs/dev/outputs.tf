@@ -74,3 +74,13 @@ output "alb_dns_name" {
   description = "AWS name of the load balancer (null while switched off)."
   value       = one(module.alb[*].dns_name)
 }
+
+output "image_repository_url" {
+  description = "Where the InfraHive image lives. values.yaml points at <this>:<tag>."
+  value       = aws_ecr_repository.infrahive.repository_url
+}
+
+output "image_push_role_arn" {
+  description = "Set as the GitHub repository variable AWS_IMAGE_PUSH_ROLE_ARN (used by .github/workflows/image.yml)."
+  value       = aws_iam_role.image_push.arn
+}

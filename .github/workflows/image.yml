@@ -1,0 +1,147 @@
+name: image
+
+# Builds the InfraHive image (branding/Dockerfile) and pushes it to Amazon ECR.
+#
+#   pull request  build + check only (no AWS access, nothing pushed)
+#   push to main  build + check + push, when something under branding/ changed
+#   manual run    same as push to main ("Run workflow" button, on main)
+#
+# The tag is <LibreChat version>-<short commit>, e.g. v0.8.9-a1b2c3d. Deploying
+# it is a separate, deliberate step: put that tag in
+# gitops/apps/librechat/values.yaml in a pull request, and Argo CD rolls it out
+# once it's merged (see docs/runbooks/05-infrahive-image.md).
+
+on:
+  pull_request:
+    paths: ["branding/**", ".github/workflows/image.yml"]
+  push:
+    branches: [main]
+    paths: ["branding/**", ".github/workflows/image.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: infrahive/librechat # terraform/envs/dev/image_registry.tf
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # lets the job ask GitHub for an OIDC token (to log in to AWS)
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: work out the tag
+        id: tag
+        run: |
+          set -euo pipefail
+          # LibreChat version from the Dockerfile's base image line (…:v0.8.9@sha256:…)
+          upstream=$(grep -oP '^ARG LIBRECHAT_IMAGE=\S+:\K[^@]+' branding/Dockerfile)
+          tag="${upstream}-${GITHUB_SHA::7}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "Image tag: $tag"
+
+      # BuildKit, Docker's modern builder (needed for the RUN --mount line).
+      - uses: docker/setup-buildx-action@v3
+
+      # Build into the runner's local Docker, so the next step can look inside.
+      # Cached layers are kept in GitHub's Actions cache between runs.
+      - name: build
+        uses: docker/build-push-action@v6
+        with:
+          context: branding
+          platforms: linux/amd64 # the EKS nodes are x86 (t3/t3a)
+          load: true
+          push: false
+          tags: infrahive:${{ steps.tag.outputs.tag }}
+          # One plain image, without attestation side-manifests, so ECR's
+          # "delete untagged" rule never touches anything an image needs.
+          provenance: false
+          sbom: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # LibreChat can't start without MongoDB, so instead of running the app we
+      # check that the branding landed and LibreChat's own files are intact.
+      - name: check the image
+        env:
+          IMAGE: infrahive:${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          docker run --rm --entrypoint sh "$IMAGE" -c '
+            set -e
+            cd /app/client/dist
+            grep -q "<title>InfraHive</title>" index.html
+            grep -q "\"name\":\"InfraHive\"" manifest.webmanifest
+            grep -q "InfraHive" assets/logo.svg
+            test -f /app/LICENSE && grep -q "MIT" /app/LICENSE
+            test "$(id -un)" = node
+            echo "branding OK, LibreChat LICENSE present, runs as $(id -un)"
+          '
+          docker image ls infrahive
+
+      # Pushing needs the role from terraform/envs/dev/image_registry.tf and
+      # the AWS_IMAGE_PUSH_ROLE_ARN variable. Until both exist (first-time
+      # setup, runbook 05), runs on main build and check but skip the push.
+      - name: decide whether to push
+        id: push
+        env:
+          ROLE: ${{ vars.AWS_IMAGE_PUSH_ROLE_ARN }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"; echo "pull request: build and check only"
+          elif [ -z "$ROLE" ]; then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::AWS_IMAGE_PUSH_ROLE_ARN is not set, so the image was built but not pushed. See docs/runbooks/05-infrahive-image.md"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: log in to AWS
+        if: steps.push.outputs.enabled == 'true'
+        uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_IMAGE_PUSH_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: log in to ECR
+        if: steps.push.outputs.enabled == 'true'
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: push
+        if: steps.push.outputs.enabled == 'true'
+        env:
+          LOCAL: infrahive:${{ steps.tag.outputs.tag }}
+          REMOTE: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ steps.tag.outputs.tag }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          # Tags are immutable in ECR. Re-running for the same commit finds the
+          # image already there and stops quietly instead of failing.
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+            echo "::notice::$REMOTE already exists, nothing to push"
+          else
+            docker tag "$LOCAL" "$REMOTE"
+            docker push "$REMOTE"
+          fi
+          {
+            echo "### InfraHive image ready"
+            echo
+            echo "\`$REMOTE\`"
+            echo
+            echo "To deploy it, set this in \`gitops/apps/librechat/values.yaml\` and merge:"
+            echo
+            echo '```yaml'
+            echo "librechat:"
+            echo "  image: $REMOTE"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

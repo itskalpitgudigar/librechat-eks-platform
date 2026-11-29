@@ -3,7 +3,7 @@
 #
 # Kept small on purpose. The AI providers (Anthropic, OpenAI, Google) are
 # switched on by environment variables in values.yaml, in "user_provided" key
-# mode. Custom endpoints, model lists and branding can be added here later.
+# mode. Custom endpoints and model lists can be added here later.
 version: 1.3.19
 
 # Cache the parsed config and model lists in memory.
@@ -12,3 +12,28 @@ cache: true
 registration:
   # No "Sign in with Google/GitHub" buttons.
   socialLogins: []
+
+# What users see (phase 6, InfraHive branding). The logo and icons are in the
+# image (branding/), the app name and footer in values.yaml; these are the
+# remaining look-and-feel settings LibreChat reads from this file.
+interface:
+  # Heading on the empty "new chat" screen.
+  customWelcome: "Welcome to InfraHive"
+  # Our colours. A deployment theme overrides individual colour "tokens" of
+  # LibreChat's built-in light and dark themes; anything not listed keeps
+  # LibreChat's default. Values are "R G B". Here: the confirm/submit buttons
+  # turn from LibreChat's green to the logo's teal (white text stays readable
+  # on both). If LibreChat rejects a theme, it logs a warning and carries on
+  # with its default colours; it never stops the app.
+  theme:
+    version: 1
+    name: infrahive
+    modes:
+      light:
+        colors:
+          rgb-surface-submit: "15 118 110" # #0F766E, teal
+          rgb-surface-submit-hover: "17 94 89" # #115E59, darker teal
+      dark:
+        colors:
+          rgb-surface-submit: "15 118 110"
+          rgb-surface-submit-hover: "17 94 89"
